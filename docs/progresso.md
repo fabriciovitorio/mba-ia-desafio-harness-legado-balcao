@@ -5,7 +5,7 @@
 | 1. Linha de base | Concluída | Ambiente original reproduzido e resultados registrados abaixo. |
 | 2. Ambiente isolado | Concluída | Clone limpo, duas subidas consecutivas e duas worktrees com isolamento de portas, banco, anexos e worker. Login, triagem e parada independente verificados. |
 | 3. Gates e refatoração | Concluída | G1–G10 e duas regras próprias aprovadas, violações detectadas pelo kit, commits inválidos bloqueados pelo hook e contrato HTTP preservado. |
-| 4. Documentação e entrega | Aguardando autorização | README e AGENTS.md conferidos, três incidentes reais vinculados aos commits de correção e roteiro do avaliador reproduzido com a suíte oficial contra as duas cópias. |
+| 4. Documentação e entrega | Validação local concluída | README e AGENTS.md conferidos, três incidentes reais vinculados aos commits de correção e roteiro do avaliador reproduzido com a suíte oficial contra as duas cópias. |
 
 Ao concluir uma etapa, atualizar este arquivo com as evidências, revisar o diff, criar o commit e aguardar autorização para a próxima. O commit da etapa 1 pode ser localizado com `git log -- docs/progresso.md`.
 
@@ -75,3 +75,20 @@ A API passou a compor os serviços e repositórios em `api/src/main.ts`. Rotas t
 | Outras verificações | 33 unitários, 7 testes de integração, build do front e busca por diretivas de supressão. |
 
 A primeira execução do G1 pela API do compilador gerou um falso positivo em `vite/client`. O gate passou a invocar `tsc` com o projeto de cada aplicação, usando o mesmo ponto de entrada da verificação manual. A primeira configuração do G10 indicava um identificador de issue incompatível com a versão instalada do Knip. O executor foi alinhado à CLI e à estrutura do relatório JSON da versão fixada. A revisão também reproduziu a ausência de diagnóstico no G5 para um alias importado de `node:process`; o gate passou a reconhecer esses bindings.
+
+## Etapa 4 — Documentação e reprodução final
+
+O README foi atualizado com o fluxo atual, as contas da seed, a tabela de gates, os exemplos e as decisões. O `AGENTS.md` tem 39 linhas e todos os seus caminhos locais foram conferidos. O `CLAUDE.md` aponta para ele. O [registro de incidentes](incidentes.md) vincula cinco ocorrências observadas aos commits `f5d7818` e `5a6a4d7`.
+
+| Verificação final | Resultado |
+| --- | --- |
+| Clone limpo e subida repetida | Cópia A inicializada sem `.env` ou `node_modules` locais. A segunda subida manteve as URLs e as contagens da seed. |
+| Duas cópias em paralelo | A e B rodaram com redes, PostgreSQL, volumes, workers, portas e diretórios de anexos distintos. |
+| Navegador | Login com a conta cliente nas duas cópias. Triagem de ambos os chamados em até 15 segundos. O chamado da A ficou ausente da B e o anexo foi gravado apenas na A. Upload e download conferidos byte a byte. |
+| Contrato oficial | 51 testes passaram contra cada API, usando a suíte do repositório base em `e515681`, em modo fake. |
+| Gates e kit | G1–G12 passaram na linha de base. O kit detectou as 22 violações e restaurou a árvore ao final. |
+| Hook | Em clone novo, a subida configurou o hook. O commit por erro de tipo foi bloqueado com G1, e o de variável sem uso, com G2. |
+| Parada e retomada | A respondeu enquanto a B estava parada. A B voltou a subir com o chamado existente. Ambas foram encerradas. |
+| Verificações adicionais | 33 testes unitários, 7 testes de integração em banco de testes separado, build do frontend, entradas fixas e ausência de diretivas de supressão. |
+
+A publicação segue pelo fork público, com PR para revisão humana. Use merge que preserve os commits citados no registro de incidentes.
