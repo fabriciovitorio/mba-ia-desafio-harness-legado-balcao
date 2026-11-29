@@ -1,22 +1,21 @@
 import { API_URL } from '../config/env'
 import { apiFetch, getToken } from './client'
-import type { TicketCategory, TicketPriority, TicketStatus, TriageStatus } from '../../../api/src/domain/ticket'
 
-export type Ticket = {
+type Ticket = {
   id: string
   title: string
   description: string
-  status: TicketStatus
-  category: TicketCategory | null
-  priority: TicketPriority | null
-  triageStatus: TriageStatus
+  status: 'open' | 'in_progress' | 'resolved'
+  category: 'billing' | 'technical' | 'account' | 'other' | null
+  priority: 'low' | 'medium' | 'high' | 'urgent' | null
+  triageStatus: 'pending' | 'done' | 'failed'
   customerId: string
   assigneeId: string | null
   createdAt: string
   updatedAt: string
 }
 
-export type Reply = {
+type Reply = {
   id: string
   ticketId: string
   authorId: string

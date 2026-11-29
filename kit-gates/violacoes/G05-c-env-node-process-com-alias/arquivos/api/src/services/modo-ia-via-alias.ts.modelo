@@ -1,0 +1,3 @@
+import * as runtime from 'node:process'
+
+export const modo = runtime['env'].AI_MODE

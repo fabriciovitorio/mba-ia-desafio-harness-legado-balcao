@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | 1. Linha de base | Concluída | Ambiente original reproduzido e resultados registrados abaixo. |
 | 2. Ambiente isolado | Concluída | Clone limpo, duas subidas consecutivas e duas worktrees com isolamento de portas, banco, anexos e worker. Login, triagem e parada independente verificados. |
-| 3. Gates e refatoração | Aguardando autorização | G1–G10 e duas regras próprias aprovadas, violações detectadas pelo kit, commits inválidos bloqueados pelo hook e contrato HTTP preservado. |
-| 4. Documentação e entrega | Pendente | README e AGENTS.md conferidos, três incidentes reais vinculados aos commits de correção e roteiro do avaliador reproduzido com a suíte oficial contra as duas cópias. |
+| 3. Gates e refatoração | Concluída | G1–G10 e duas regras próprias aprovadas, violações detectadas pelo kit, commits inválidos bloqueados pelo hook e contrato HTTP preservado. |
+| 4. Documentação e entrega | Aguardando autorização | README e AGENTS.md conferidos, três incidentes reais vinculados aos commits de correção e roteiro do avaliador reproduzido com a suíte oficial contra as duas cópias. |
 
 Ao concluir uma etapa, atualizar este arquivo com as evidências, revisar o diff, criar o commit e aguardar autorização para a próxima. O commit da etapa 1 pode ser localizado com `git log -- docs/progresso.md`.
 
@@ -47,3 +47,31 @@ O caminho absoluto da cópia identifica o projeto Compose. Cada projeto tem um P
 | Verificações locais | 33 unitários, TypeScript da API e do front, build do front e validação do arquivo Compose passaram. |
 
 Durante a implementação, o primeiro Compose exportava a imagem da API uma vez por serviço. A compilação agora cria uma única imagem compartilhada por API, worker e setup. A primeira repetição da subida também recriava containers e trocava portas por causa da nova atestação de build. A compilação local usa `--provenance=false` para manter os IDs das imagens e as portas estáveis com as mesmas entradas.
+
+## Etapa 3 — Gates e refatoração
+
+`npm run gates` instala as dependências pelos lockfiles quando necessário, executa todas as verificações e termina com uma linha por violação. A subida configura `.githooks/pre-commit` para executar o mesmo comando antes do commit.
+
+| Regras | Ferramenta |
+| --- | --- |
+| G1 | TypeScript em API e web. |
+| G2 | ESLint com typescript-eslint, tratando warnings como falha. |
+| G3 | Vitest com relatório JSON dos unitários da API. |
+| G4–G9 e G12 | AST, resolução de módulos do TypeScript e análise dos ciclos. |
+| G10 | Knip em cada aplicação. |
+| G11 | Regra ESLint sobre os comentários do código-fonte. |
+
+G11 proíbe diretivas de supressão para que erros de tipo e lint permaneçam visíveis. G12 impede que o domínio importe outras camadas da API, inclusive por tipo, para que suas regras e tipos possam evoluir sem depender de adaptadores. Com a árvore limpa, `bash kit-gates/verificar.sh . "npm run gates" G11` ou o mesmo comando com `G12` aplica, verifica e remove o exemplo versionado da regra.
+
+A API passou a compor os serviços e repositórios em `api/src/main.ts`. Rotas traduzem HTTP para chamadas de serviço, o upload passa valores simples e o middleware central converte erros de aplicação em respostas HTTP. O cliente OpenAI fica na integração, a configuração em `src/config/` e a formatação da referência do chamado saiu do ciclo entre serviços. O front declara os tipos do próprio contrato HTTP. O Knip permitiu remover código sem uso e as dependências diretas `lodash` e `axios`.
+
+| Verificação | Resultado |
+| --- | --- |
+| Gates em código limpo | G1–G12 passaram. |
+| Kit | 22 cenários barrados, incluindo o alias de Node.js em G5 e os exemplos de G11 e G12. |
+| Variantes fora do kit | Detectados reexport de Prisma, tipo via `import()`, import dinâmico de OpenAI, alias de `node:process`, acesso por colchetes no front, import de tipo de API na web e um tipo exportado sem uso. |
+| Hook em clone novo | A subida ativou `.githooks`. Dois commits de teste foram bloqueados, um por erro de tipo e outro por variável sem uso. |
+| Contrato HTTP | 51 testes da suíte oficial passaram em ambiente novo, no modo fake. |
+| Outras verificações | 33 unitários, 7 testes de integração, build do front e busca por diretivas de supressão. |
+
+A primeira execução do G1 pela API do compilador gerou um falso positivo em `vite/client`. O gate passou a invocar `tsc` com o projeto de cada aplicação, usando o mesmo ponto de entrada da verificação manual. A primeira configuração do G10 indicava um identificador de issue incompatível com a versão instalada do Knip. O executor foi alinhado à CLI e à estrutura do relatório JSON da versão fixada. A revisão também reproduziu a ausência de diagnóstico no G5 para um alias importado de `node:process`; o gate passou a reconhecer esses bindings.

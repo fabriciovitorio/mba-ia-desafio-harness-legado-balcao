@@ -1,8 +1,7 @@
-import { API_URL } from '../config/env'
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getCurrentUser } from '../api/auth'
-import { getToken } from '../api/client'
+import { getErrorMessage, getToken } from '../api/client'
 import {
   addReply,
   assignTicket,
@@ -14,10 +13,10 @@ import {
   uploadAttachment,
 } from '../api/tickets'
 import StatusBadge from '../components/StatusBadge'
+import { API_URL } from '../config/env'
 import { categoryLabels, formatBytes, formatDate, priorityLabels } from '../utils/format'
-import type { TicketCategory, TicketPriority, TriageStatus } from '../../../api/src/domain/ticket'
 
-function triageText(triageStatus: TriageStatus, category: TicketCategory | null, priority: TicketPriority | null) {
+function triageText({ triageStatus, category, priority }: Pick<TicketDetail, 'triageStatus' | 'category' | 'priority'>) {
   if (triageStatus === 'pending') return 'Em triagem'
   if (triageStatus === 'failed') return 'Triagem falhou'
   return `${categoryLabels[category || ''] || '-'} / prioridade ${priorityLabels[priority || ''] || '-'}`
@@ -35,7 +34,7 @@ export default function TicketDetailPage() {
   const load = useCallback(() => {
     getTicket(id!)
       .then(setTicket)
-      .catch((err) => setError(err.message))
+      .catch((err: unknown) => setError(getErrorMessage(err)))
   }, [id])
 
   useEffect(() => {
@@ -53,8 +52,8 @@ export default function TicketDetailPage() {
     try {
       await action()
       load()
-    } catch (err: any) {
-      setActionError(err.message)
+    } catch (err) {
+      setActionError(getErrorMessage(err))
     }
   }
 
@@ -71,8 +70,8 @@ export default function TicketDetailPage() {
     try {
       const data = await suggestReply(id!)
       setBody(data.suggestion)
-    } catch (err: any) {
-      setActionError(err.message)
+    } catch (err) {
+      setActionError(getErrorMessage(err))
     }
   }
 
@@ -113,7 +112,7 @@ export default function TicketDetailPage() {
     <div>
       <h1>{ticket.title}</h1>
       <p>
-        <StatusBadge status={ticket.status} /> &nbsp; {triageText(ticket.triageStatus, ticket.category, ticket.priority)}
+        <StatusBadge status={ticket.status} /> &nbsp; {triageText(ticket)}
       </p>
       <p className="muted">Aberto em {formatDate(ticket.createdAt)}</p>
       <p style={{ whiteSpace: 'pre-wrap' }}>{ticket.description}</p>
